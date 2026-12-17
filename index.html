@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学習ストリーク記録</title>
+<style>
+  :root {
+    --bg: #f7f7f4;
+    --surface: #ffffff;
+    --ink: #1f2622;
+    --muted: #6b756e;
+    --line: #e2e5df;
+    --accent: #2f7a55;
+    --accent-soft: #e8f2ec;
+    --heat-0: #e8ebe6;
+    --heat-1: #c6e2d1;
+    --heat-2: #8fc7a6;
+    --heat-3: #55a67b;
+    --heat-4: #2f7a55;
+    --danger: #b5483a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+  }
+  header { margin-bottom: 20px; }
+  h1 {
+    font-size: 1.35rem;
+    margin: 0 0 4px;
+    letter-spacing: 0.02em;
+  }
+  .today-label { color: var(--muted); font-size: 0.9rem; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 12px;
+  }
+  .stat-label { font-size: 0.78rem; color: var(--muted); }
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .stat-unit { font-size: 0.8rem; font-weight: 400; color: var(--muted); margin-left: 2px; }
+
+  section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    font-size: 1rem;
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+
+  .field { margin-bottom: 12px; }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: #fcfcfa;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); background: #fff; }
+  textarea { resize: vertical; min-height: 60px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  .row .shrink { flex: 0 0 auto; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 10px 14px;
+    min-height: 44px;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .btn-small { padding: 8px 12px; min-height: 40px; white-space: nowrap; }
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+  .error { color: var(--danger); font-size: 0.82rem; margin-top: 6px; min-height: 0; }
+
+  .heat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .heat-legend { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--muted); }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .heatmap {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin-top: 10px;
+  }
+  .heat-dow {
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding-bottom: 2px;
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    background: var(--heat-0);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    color: var(--ink);
+    position: relative;
+    border: none;
+    padding: 2px;
+    min-height: 0;
+    cursor: default;
+    line-height: 1.1;
+  }
+  .cell.today { box-shadow: 0 0 0 2px var(--accent); }
+  .cell.future { opacity: 0.35; }
+  .cell .mins { font-size: 0.62rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cell.lv-1 { background: var(--heat-1); }
+  .cell.lv-2 { background: var(--heat-2); }
+  .cell.lv-3 { background: var(--heat-3); color: #fff; }
+  .cell.lv-4 { background: var(--heat-4); color: #fff; }
+  .cell.lv-3 .mins, .cell.lv-4 .mins { color: #fff; }
+  .cell.empty { aspect-ratio: auto; min-height: 0; background: transparent; }
+
+  .subjects { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+  }
+  .chip button {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    padding: 0 2px;
+    min-height: 0;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .empty-msg { color: var(--muted); font-size: 0.85rem; padding: 6px 0; }
+
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  .log li:first-child { border-top: none; }
+  .log-main { flex: 1; min-width: 0; }
+  .log-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .log-subject { font-weight: 600; font-size: 0.92rem; }
+  .log-date { color: var(--muted); font-size: 0.78rem; }
+  .log-memo { font-size: 0.85rem; color: #3b443e; white-space: pre-wrap; word-break: break-word; margin-top: 2px; }
+  .log-min { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.9rem; white-space: nowrap; padding-top: 1px; }
+  .del {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 8px;
+    min-height: 0;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .del:hover { color: var(--danger); }
+  footer { text-align: center; font-size: 0.75rem; color: var(--muted); padding-top: 8px; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%) translateY(20px);
+    background: #1f2622;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 520px) {
+    .wrap { padding: 14px 12px 40px; }
+    .stats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat { padding: 10px 8px; }
+    .stat-value { font-size: 1.2rem; }
+    section { padding: 14px 12px; }
+    .heatmap { gap: 4px; }
+    .cell { font-size: 0.66rem; border-radius: 5px; }
+    .cell .mins { font-size: 0.55rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>学習ストリーク記録</h1>
+    <div class="today-label" id="todayLabel"></div>
+  </header>
+
+  <div class="stats" aria-label="学習サマリー">
+    <div class="stat">
+      <div class="stat-label">連続日数</div>
+      <div class="stat-value"><span id="streakValue">0</span><span class="stat-unit">日</span></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">今日の学習</div>
+      <div class="stat-value"><span id="todayValue">0</span><span class="stat-unit">分</span></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">累計時間</div>
+      <div class="stat-value"><span id="totalValue">0</span><span class="stat-unit">分</span></div>
+    </div>
+  </div>
+
+  <section aria-labelledby="formTitle">
+    <h2 id="formTitle">今日の学習を記録</h2>
+    <form id="entryForm" novalidate>
+      <div class="field">
+        <label for="subject">科目</label>
+        <div class="row">
+          <select id="subject" aria-label="科目を選択"></select>
+          <button type="button" class="btn-small shrink" id="addSubjectBtn">科目を追加</button>
+        </div>
+        <div id="newSubjectWrap" style="display:none; margin-top:8px;">
+          <div class="row">
+            <input type="text" id="newSubject" placeholder="新しい科目名" maxlength="30" autocomplete="off">
+            <button type="button" class="btn-small shrink" id="saveSubjectBtn">追加</button>
+            <button type="button" class="btn-small shrink" id="cancelSubjectBtn">取消</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="minutes">学習時間（分）</label>
+        <input type="number" id="minutes" inputmode="numeric" min="1" max="1440" step="1" placeholder="例: 30" required>
+      </div>
+      <div class="field">
+        <label for="memo">メモ（任意）</label>
+        <textarea id="memo" maxlength="300" placeholder="学んだ内容や気づきなど"></textarea>
+      </div>
+      <div class="error" id="formError" role="alert"></div>
+      <button type="submit" class="btn-primary">記録する</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="heatTitle">
+    <div class="heat-head">
+      <h2 id="heatTitle" style="margin-bottom:0;">直近28日の学習</h2>
+      <div class="heat-legend" aria-hidden="true">
+        <span>少</span>
+        <span class="swatch" style="background:var(--heat-0)"></span>
+        <span class="swatch" style="background:var(--heat-1)"></span>
+        <span class="swatch" style="background:var(--heat-2)"></span>
+        <span class="swatch" style="background:var(--heat-3)"></span>
+        <span class="swatch" style="background:var(--heat-4)"></span>
+        <span>多</span>
+      </div>
+    </div>
+    <div class="heatmap" id="heatmap" role="img" aria-label="直近28日の学習時間ヒートマップ"></div>
+    <div class="hint" id="heatHint">マスの中の数字はその日の合計学習時間（分）です。</div>
+  </section>
+
+  <section aria-labelledby="subjectTitle">
+    <h2 id="subjectTitle">登録済みの科目</h2>
+    <div class="subjects" id="subjectList"></div>
+    <div class="hint">科目は自由に追加・削除できます。</div>
+  </section>
+
+  <section aria-labelledby="logTitle">
+    <h2 id="logTitle">最近の記録</h2>
+    <ul class="log" id="logList"></ul>
+  </section>
+
+  <footer>データはこの端末のブラウザ（localStorage）にのみ保存されます。</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'studyStreakApp.v1';
+  var MAX_LOG_ITEMS = 50;
+  var DEFAULT_STATE = {
+    entries: [],
+    subjects: ['数学', '英語', 'プログラミング', '読書']
+  };
+
+  var state = loadState();
+
+  var el = {
+    todayLabel: document.getElementById('todayLabel'),
+    streakValue: document.getElementById('streakValue'),
+    todayValue: document.getElementById('todayValue'),
+    totalValue: document.getElementById('totalValue'),
+    entryForm: document.getElementById('entryForm'),
+    subject: document.getElementById('subject'),
+    addSubjectBtn: document.getElementById('addSubjectBtn'),
+    newSubjectWrap: document.getElementById('newSubjectWrap'),
+    newSubject: document.getElementById('newSubject'),
+    saveSubjectBtn: document.getElementById('saveSubjectBtn'),
+    cancelSubjectBtn: document.getElementById('cancelSubjectBtn'),
+    minutes: document.getElementById('minutes'),
+    memo: document.getElementById('memo'),
+    formError: document.getElementById('formError'),
+    heatmap: document.getElementById('heatmap'),
+    subjectList: document.getElementById('subjectList'),
+    logList: document.getElementById('logList'),
+    toast: document.getElementById('toast')
+  };
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function dateKey(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function parseDateKey(key) {
+    var parts = String(key).split('-');
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+  function addDays(d, n) {
+    var copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    copy.setDate(copy.getDate() + n);
+    copy.setHours(0, 0, 0, 0);
+    return copy;
+  }
+
+  function todayDate() {
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function isFinitePositiveInt(v) {
+    return typeof v === 'number' && isFinite(v) && v > 0 && Math.floor(v) === v;
+  }
+
+  function sanitizeState(raw) {
+    var out = {
+      entries: [],
+      subjects: DEFAULT_STATE.subjects.slice()
+    };
+    if (!raw || typeof raw !== 'object') return out;
+    if (Array.isArray(raw.subjects)) {
+      var seen = {};
+      var subs = [];
+      for (var i = 0; i < raw.subjects.length; i++) {
+        var s = raw.subjects[i];
+        if (typeof s === 'string') {
+          s = s.trim();
+          if (s && !seen[s] && s.length <= 30) {
+            seen[s] = true;
+            subs.push(s);
+          }
+        }
+      }
+      if (subs.length > 0) out.subjects = subs;
+    }
+    if (Array.isArray(raw.entries)) {
+      for (var j = 0; j < raw.entries.length; j++) {
+        var e = raw.entries[j];
+        if (!e || typeof e !== 'object') continue;
+        if (typeof e.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
+        var minutes = Number(e.minutes);
+        if (!isFinitePositiveInt(minutes)) continue;
+        var subject = typeof e.subject === 'string' && e.subject.trim() ? e.subject.trim().slice(0, 30) : 'その他';
+        var memo = typeof e.memo === 'string' ? e.memo.slice(0, 300) : '';
+        out.entries.push({
+          id: typeof e.id === 'string' && e.id ? e.id : makeId(),
+          date: e.date,
+          subject: subject,
+          memo: memo,
+          minutes: minutes,
+          ts: typeof e.ts === 'number' && isFinite(e.ts) ? e.ts : 0
+        });
+        if (out.subjects.indexOf(subject) === -1) out.subjects.push(subject);
+      }
+    }
+    return out;
+  }
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return sanitizeState(null);
+      return sanitizeState(JSON.parse(raw));
+    } catch (err) {
+      return sanitizeState(null);
+    }
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      showToast('保存できませんでした（ブラウザの保存設定を確認してください）');
+    }
+  }
+
+  function makeId() {
+    return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.toast.classList.remove('show');
+    }, 2200);
+  }
+
+  function totalsByDate() {
+    var map = {};
+    for (var i = 0; i < state.entries.length; i++) {
+      var e = state.entries[i];
+      map[e.date] = (map[e.date] || 0) + e.minutes;
+    }
+    return map;
+  }
+
+  function computeStreak(totals) {
+    var day = todayDate();
+    var key = dateKey(day);
+    if (!totals[key]) {
+      day = addDays(day, -1);
+      key = dateKey(day);
+      if (!totals[key]) return 0;
+    }
+    var count = 0;
+    while (totals[dateKey(day)]) {
+      count++;
+      day = addDays(day, -1);
+      if (count > 100000) break;
+    }
+    return count;
+  }
+
+  function formatMinutes(total) {
+    if (total < 60) return { value: String(total), unit: '分' };
+    var h = Math.floor(total / 60);
+    var m = total % 60;
+    if (total >= 6000) {
+      return { value: String(h), unit: '時間' + (m ? ' ' + m + '分' : '') };
+    }
+    return { value: String(h), unit: '時間' + (m ? ' ' + m + '分' : '') };
+  }
+
+  function formatDateJP(key) {
+    var d = parseDateKey(key);
+    var you = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + you + '）';
+  }
+
+  function renderHeader() {
+    var t = todayDate();
+    el.todayLabel.textContent = '今日: ' + formatDateJP(dateKey(t));
+  }
+
+  function renderStats() {
+    var totals = totalsByDate();
+    var tkey = dateKey(todayDate());
+    var streak = computeStreak(totals);
+    var todayMin = totals[tkey] || 0;
+    var totalMin = 0;
+    for (var i = 0; i < state.entries.length; i++) totalMin += state.entries[i].minutes;
+
+    el.streakValue.textContent = String(streak);
+    setStatValue(el.todayValue, todayMin, totals, false);
+    setStatValue(el.totalValue, totalMin, null, true);
+    return totals;
+  }
+
+  function setStatValue(node, minutes, _totals, forceHour) {
+    var parent = node.parentElement;
+    var unitNode = parent.querySelector('.stat-unit');
+    if (forceHour && minutes >= 60) {
+      var h = Math.floor(minutes / 60);
+      var m = minutes % 60;
+      node.textContent = m ? h + '時間' + m : String(h);
+      unitNode.textContent = m ? '分' : '時間';
+    } else {
+      node.textContent = String(minutes);
+      unitNode.textContent = '分';
+    }
+  }
+
+  function getLevel(minutes) {
+    if (!minutes) return 0;
+    if (minutes < 20) return 1;
+    if (minutes < 45) return 2;
+    if (minutes < 90) return 3;
+    return 4;
+  }
+
+  function renderHeatmap(totals) {
+    var today = todayDate();
+    var start = addDays(today, -27);
+    var dowLabels = ['日', '月', '火', '水', '木', '金', '土'];
+    var html = '';
+    for (var w = 0; w < 7; w++) {
+      html += '<div class="heat-dow">' + dowLabels[w] + '</div>';
+    }
+    // Align: grid starts on the weekday of the start date.
+    var lead = start.getDay();
+    var totalCells = 28 + lead;
+    var padded = totalCells % 7 === 0 ? totalCells : totalCells + (7 - totalCells % 7);
+    var day = addDays(start, -lead);
+    var tkey = dateKey(today);
+    for (var i = 0; i < padded; i++) {
+      var key = dateKey(day);
+      if (day < start || day > today) {
+        html += '<div class="cell empty" aria-hidden="true"></div>';
+      } else {
+        var mins = totals[key] || 0;
+        var lv = getLevel(mins);
+        var cls = 'cell lv-' + lv + (key === tkey ? ' today' : '');
+        var title = formatDateJP(key) + ': ' + (mins ? mins + '分' : '記録なし');
+        html += '<div class="' + cls + '" title="' + title + '" aria-label="' + title + '">' +
+          '<span class="dnum">' + day.getDate() + '</span>' +
+          '<span class="mins">' + (mins ? mins : '') + '</span>' +
+          '</div>';
+      }
+      day = addDays(day, 1);
+    }
+    el.heatmap.innerHTML = html;
+  }
+
+  function renderSubjects() {
+    el.subjectList.innerHTML = '';
+    if (state.subjects.length === 0) {
+      var p = document.createElement('div');
+      p.className = 'empty-msg';
+      p.textContent = '科目がありません。上の「科目を追加」から登録してください。';
+      el.subjectList.appendChild(p);
+    } else {
+      for (var i = 0; i < state.subjects.length; i++) {
+        (function (name) {
+          var chip = document.createElement('span');
+          chip.className = 'chip';
+          var text = document.createElement('span');
+          text.textContent = name;
+          chip.appendChild(text);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', name + 'を削除');
+          btn.title = '科目を削除';
+          btn.textContent = '×';
+          btn.addEventListener('click', function () {
+            state.subjects = state.subjects.filter(function (s) { return s !== name; });
+            saveState();
+            renderSubjectOptions();
+            renderSubjects();
+            showToast('科目「' + name + '」を削除しました');
+          });
+          chip.appendChild(btn);
+          el.subjectList.appendChild(chip);
+        })(state.subjects[i]);
+      }
+    }
+    renderSubjectOptions();
+  }
+
+  function renderSubjectOptions() {
+    var prev = el.subject.value;
+    el.subject.innerHTML = '';
+    for (var i = 0; i < state.subjects.length; i++) {
+      var opt = document.createElement('option');
+      opt.value = state.subjects[i];
+      opt.textContent = state.subjects[i];
+      el.subject.appendChild(opt);
+    }
+    if (state.subjects.length === 0) {
+      var none = document.createElement('option');
+      none.value = '__other__';
+      none.textContent = '（科目を追加してください）';
+      el.subject.appendChild(none);
+    }
+    if (prev && state.subjects.indexOf(prev) !== -1) {
+      el.subject.value = prev;
+    }
+  }
+
+  function renderLog() {
+    el.logList.innerHTML = '';
+    var sorted = state.entries.slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.ts || 0) - (a.ts || 0);
+    });
+    if (sorted.length === 0) {
+      var li = document.createElement('li');
+      li.className = 'empty-msg';
+      li.textContent = 'まだ記録がありません。今日の学習を記録してみましょう。';
+      el.logList.appendChild(li);
+      return;
+    }
+    var shown = sorted.slice(0, MAX_LOG_ITEMS);
+    for (var i = 0; i < shown.length; i++) {
+      (function (e) {
+        var li = document.createElement('li');
+        var main = document.createElement('div');
+        main.className = 'log-main';
+        var top = document.createElement('div');
+        top.className = 'log-top';
+        var subj = document.createElement('span');
+        subj.className = 'log-subject';
+        subj.textContent = e.subject;
+        var dt = document.createElement('span');
+        dt.className = 'log-date';
+        dt.textContent = formatDateJP(e.date);
+        top.appendChild(subj);
+        top.appendChild(dt);
+        main.appendChild(top);
+        if (e.memo) {
+          var memo = document.createElement('div');
+          memo.className = 'log-memo';
+          memo.textContent = e.memo;
+          main.appendChild(memo);
+        }
+        var min = document.createElement('div');
+        min.className = 'log-min';
+        min.textContent = e.minutes + '分';
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'del';
+        del.textContent = '削除';
+        del.setAttribute('aria-label', formatDateJP(e.date) + 'の' + e.subject + 'の記録を削除');
+        del.addEventListener('click', function () {
+          state.entries = state.entries.filter(function (x) { return x.id !== e.id; });
+          saveState();
+          renderAll();
+          showToast('記録を削除しました');
+        });
+        li.appendChild(main);
+        li.appendChild(min);
+        li.appendChild(del);
+        el.logList.appendChild(li);
+      })(shown[i]);
+    }
+    if (sorted.length > MAX_LOG_ITEMS) {
+      var more = document.createElement('li');
+      more.className = 'empty-msg';
+      more.textContent = 'ほか ' + (sorted.length - MAX_LOG_ITEMS) + ' 件の記録があります。';
+      el.logList.appendChild(more);
+    }
+  }
+
+  function renderAll() {
+    renderHeader();
+    var totals = renderStats();
+    renderHeatmap(totals);
+    renderLog();
+  }
+
+  function openNewSubjectForm() {
+    el.newSubjectWrap.style.display = 'block';
+    el.newSubject.value = '';
+    el.newSubject.focus();
+  }
+
+  function closeNewSubjectForm() {
+    el.newSubjectWrap.style.display = 'none';
+    el.newSubject.value = '';
+  }
+
+  function addSubject() {
+    var name = el.newSubject.value.trim();
+    if (!name) {
+      showToast('科目名を入力してください');
+      el.newSubject.focus();
+      return;
+    }
+    if (name.length > 30) {
+      showToast('科目名は30文字以内にしてください');
+      return;
+    }
+    if (state.subjects.indexOf(name) !== -1) {
+      showToast('同じ科目がすでにあります');
+      el.subject.value = name;
+      closeNewSubjectForm();
+      return;
+    }
+    state.subjects.push(name);
+    saveState();
+    renderSubjectOptions();
+    renderSubjects();
+    el.subject.value = name;
+    closeNewSubjectForm();
+    showToast('科目「' + name + '」を追加しました');
+  }
+
+  el.addSubjectBtn.addEventListener('click', openNewSubjectForm);
+  el.cancelSubjectBtn.addEventListener('click', closeNewSubjectForm);
+  el.saveSubjectBtn.addEventListener('click', addSubject);
+  el.newSubject.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      addSubject();
+    } else if (ev.key === 'Escape') {
+      closeNewSubjectForm();
+    }
+  });
+
+  el.entryForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    el.formError.textContent = '';
+    var subject = el.subject.value;
+    if (!subject || subject === '__other__' || state.subjects.indexOf(subject) === -1) {
+      el.formError.textContent = '科目を選択または追加してください。';
+      el.addSubjectBtn.focus();
+      return;
+    }
+    var rawMin = el.minutes.value.trim();
+    if (!rawMin) {
+      el.formError.textContent = '学習時間（分）を入力してください。';
+      el.minutes.focus();
+      return;
+    }
+    var minutesNum = Number(rawMin);
+    if (!isFinite(minutesNum) || Math.floor(minutesNum) !== minutesNum || minutesNum <= 0) {
+      el.formError.textContent = '学習時間は1以上の整数（分）で入力してください。';
+      el.minutes.focus();
+      return;
+    }
+    if (minutesNum > 1440) {
+      el.formError.textContent = '学習時間は1440分（24時間）以内で入力してください。';
+      el.minutes.focus();
+      return;
+    }
+    var memo = el.memo.value.trim().slice(0, 300);
+    state.entries.push({
+      id: makeId(),
+      date: dateKey(todayDate()),
+      subject: subject,
+      memo: memo,
+      minutes: minutesNum,
+      ts: Date.now()
+    });
+    saveState();
+    el.minutes.value = '';
+    el.memo.value = '';
+    renderAll();
+    showToast(minutesNum + '分の学習を記録しました');
+  });
+
+  renderSubjects();
+  renderAll();
+})();
+</script>
+</body>
+</html>
